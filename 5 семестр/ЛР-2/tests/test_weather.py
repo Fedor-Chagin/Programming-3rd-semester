@@ -1,6 +1,6 @@
 import unittest
-from unittest.mock import Mock, patch
 from datetime import timezone
+from unittest.mock import Mock, patch
 
 import requests
 
@@ -95,6 +95,8 @@ class WeatherClientTests(unittest.TestCase):
             WeatherClient("key", units="wrong")
         with self.assertRaises(ValueError):
             WeatherClient("key", timeout=0)
+        with self.assertRaises(ValueError):
+            WeatherClient("key", lang="")
 
     @patch("openweather_chagin.client.requests.get")
     def test_invalid_location(self, get):
@@ -111,6 +113,43 @@ class WeatherClientTests(unittest.TestCase):
         get.return_value = response([])
         with self.assertRaises(LocationNotFoundError):
             self.client.current("unknown-city")
+
+    @patch("openweather_chagin.client.requests.get")
+    def test_invalid_geocoding_response(self, get):
+        for data in ({"lat": 59.93}, [{"lat": 59.93}], [{"lat": 91, "lon": 0}]):
+            with self.subTest(data=data):
+                get.return_value = response(data)
+                with self.assertRaises(RequestError):
+                    self.client.current("Saint Petersburg")
+
+    @patch("openweather_chagin.client.requests.get")
+    def test_invalid_current_response_type(self, get):
+        get.return_value = response([])
+        with self.assertRaises(RequestError):
+            self.client.current_by_coords(0, 0)
+
+    @patch("openweather_chagin.client.requests.get")
+    def test_invalid_forecast_response(self, get):
+        for data in (
+            {},
+            {"city": {"name": "Saint Petersburg"}, "list": {}},
+            {"city": {"name": "Saint Petersburg"}, "list": [{}]},
+        ):
+            with self.subTest(data=data):
+                get.return_value = response(data)
+                with self.assertRaises(RequestError):
+                    self.client.forecast_by_coords(0, 0)
+
+    @patch("openweather_chagin.client.requests.get")
+    def test_forecast_by_coords(self, get):
+        get.return_value = response(
+            {"city": {"name": "Saint Petersburg"}, "list": [SAMPLE]}
+        )
+        result = self.client.forecast_by_coords(59.93, 30.31)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0].city, "Saint Petersburg")
+        self.assertEqual(result[0].temperature, 5.2)
+        get.assert_called_once()
 
     @patch("openweather_chagin.client.requests.get")
     def test_http_errors(self, get):

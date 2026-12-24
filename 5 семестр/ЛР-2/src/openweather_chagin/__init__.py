@@ -1,7 +1,6 @@
 """Библиотека для работы с OpenWeather API."""
 
 from .client import WeatherClient
-from .models import Weather
 from .exceptions import (
     AuthenticationError,
     LocationNotFoundError,
@@ -9,6 +8,7 @@ from .exceptions import (
     RequestError,
     WeatherError,
 )
+from .models import Weather
 
 __all__ = [
     "WeatherClient",

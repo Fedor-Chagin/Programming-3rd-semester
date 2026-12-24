@@ -9,3 +9,7 @@ build/
 .env.*
 .pypirc
 .DS_Store
+.coverage
+.coverage.*
+htmlcov/
+.ruff_cache/

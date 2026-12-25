@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сборка — магазин комплектующих</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-wrap">
+      <a class="brand" href="#catalog"><span class="brand-mark">С.</span><span>СБОРКА<small>Магазин комплектующих</small></span></a>
+      <nav aria-label="Разделы сайта">
+        <button data-nav="catalog" class="selected">Каталог</button>
+        <button data-nav="admin">Склад</button>
+        <button data-nav="system">Архитектура</button>
+      </nav>
+      <div class="top-status"><span class="connection-dot" id="connection-dot"></span><span id="connection">Соединение…</span></div>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="catalog" class="page">
+      <div class="hero">
+        <div><p class="eyebrow">Компьютерные комплектующие</p><h1>Собери свой ПК.</h1><p>Процессоры, видеокарты, память и всё для сборки компьютера.</p></div>
+        <div class="hero-label"><span>Цены и остатки</span><strong>Учебная витрина</strong><small>Без реальных покупок и оплаты</small></div>
+      </div>
+      <div class="store-layout">
+        <div>
+          <div class="filter-panel">
+            <label class="search"><span>Поиск</span><input id="search" placeholder="Название или производитель"></label>
+            <label class="select"><span>Сортировка</span><select id="sort"><option value="default">По умолчанию</option><option value="price_asc">Сначала дешевле</option><option value="price_desc">Сначала дороже</option><option value="popular">По рейтингу</option><option value="name">По названию</option></select></label>
+          </div>
+          <div class="categories" id="categories"></div>
+          <div class="results-head"><b id="result-count">Товары</b><label class="check"><input type="checkbox" id="available"> Только в наличии</label></div>
+          <div id="products" class="product-grid"><p>Загрузка каталога…</p></div>
+        </div>
+        <aside class="cart card sticky">
+          <div class="heading-row"><h2>Корзина</h2><span id="cart-count" class="count">0</span></div>
+          <div id="cart-items"></div>
+          <div class="cart-total"><span>Итого</span><strong id="cart-total">0 ₽</strong></div>
+          <button id="checkout" class="primary wide" disabled>Оформить заказ</button>
+          <div id="checkout-message" class="notice hidden" role="status"></div>
+          <p class="small-muted">Стоимость и наличие проверяются при оформлении заказа.</p>
+          <hr>
+          <h3>Последние заказы</h3>
+          <div id="orders" class="order-list"></div>
+        </aside>
+      </div>
+    </section>
+    <section id="admin" class="page hidden">
+      <div class="page-head"><div><p class="eyebrow">Command Service</p><h1>Управление складом</h1><p>Актуальные цены и остатки из модели записи.</p></div><button class="secondary" id="admin-refresh">Обновить</button></div>
+      <div class="card admin-form">
+        <h2>Изменить товар</h2>
+        <div class="form-grid">
+          <label>Товар<select id="admin-product"></select></label>
+          <label>Команда<select id="admin-action"><option value="price">Изменить цену (₽)</option><option value="restock">Поступление (шт.)</option><option value="set_stock">Установить остаток (шт.)</option><option value="review">Добавить оценку (1–5)</option></select></label>
+          <label>Значение<input type="number" step="1" min="0" id="admin-value" value="10"></label>
+          <button class="primary" id="apply-command">Отправить команду</button>
+        </div>
+        <div id="admin-message" role="status" class="notice hidden"></div>
+      </div>
+      <div class="card table-card"><div class="heading-row"><h2>Склад</h2><span class="small-muted">write.products / prices / inventory</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Товар</th><th>Цена</th><th>Остаток</th></tr></thead><tbody id="admin-rows"></tbody></table></div>
+      </div>
+    </section>
+    <section id="system" class="page hidden">
+      <div class="page-head"><div><p class="eyebrow">Демонстрационный стенд</p><h1>Архитектура CQRS</h1><p>Отправка команд, очередь событий и актуализация каталога в реальном времени.</p></div><button id="worker-toggle" class="secondary">Приостановить Worker</button></div>
+      <div class="card topology">
+        <div class="topology-head"><h2>Путь данных</h2><span id="worker-badge" class="pill">Подключение…</span></div>
+        <div class="flow">
+          <div class="flow-node"><span class="node-label">Python</span><h3>Command</h3><strong id="total-events">—</strong><small>событий сохранено</small></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node write-node"><span class="node-label">База записи</span><h3>Outbox</h3><strong id="pending-events">—</strong><small>в очереди</small></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node" id="worker-node"><span class="node-label">Python</span><h3>Worker</h3><strong id="processed-events">—</strong><small>обработано</small></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node read-node"><span class="node-label">База чтения</span><h3>Query</h3><strong id="projected-events">—</strong><small>применено к модели</small></div>
+        </div>
+      </div>
+      <div class="demo-grid">
+        <article class="card">
+          <h2>Последняя видеокарта</h2><p class="small-muted">Подготовь товар, затем отправь два заказа практически одновременно.</p>
+          <div class="race-stocks"><div><span>Модель записи</span><strong id="race-write">—</strong><small>реальный остаток</small></div><div><span>Модель чтения</span><strong id="race-read">—</strong><small>остаток каталога</small></div></div>
+          <div class="actions"><button id="prepare-race" class="secondary">1. Подготовить сценарий</button><button id="run-race" class="primary" disabled>2. Два заказа</button><button id="resume-race" class="secondary">3. Синхронизировать</button></div>
+          <div id="race-message" role="status" class="notice hidden"></div>
+          <div id="race-results" class="race-results"></div>
+        </article>
+        <article class="card">
+          <h2>Сравнение запросов</h2><p class="small-muted">30 пар реальных SQL-запросов к нормализованным таблицам и каталогу. Одинаковая выборка и сортировка.</p>
+          <button id="benchmark" class="primary">Запустить эксперимент</button>
+          <div id="benchmark-results" class="benchmark-results"><p class="small-muted">Результаты появятся после замеров.</p></div>
+        </article>
+      </div>
+      <div class="card table-card">
+        <div class="heading-row"><h2>Сравнение моделей</h2><span class="small-muted">Диагностика, не часть пользовательского каталога</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Товар</th><th>Запись: цена</th><th>Чтение: цена</th><th>Запись: остаток</th><th>Чтение: остаток</th><th>Состояние</th></tr></thead><tbody id="compare-rows"></tbody></table></div>
+      </div>
+      <div class="card table-card">
+        <div class="heading-row"><h2>Журнал событий</h2><span id="order-status" class="small-muted"></span></div>
+        <div class="table-wrap"><table><thead><tr><th>№</th><th>Событие</th><th>Товар</th><th>Время</th><th>Обработка</th></tr></thead><tbody id="events"></tbody></table></div>
+      </div>
+    </section>
+    <footer><span>СБОРКА · Учебный проект CQRS</span><span>Python / SQL / Docker Compose</span></footer>
+  </main>
+</body>
+</html>
